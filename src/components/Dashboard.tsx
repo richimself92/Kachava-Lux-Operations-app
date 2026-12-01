@@ -64,7 +64,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectTab, onSelectReque
   const es = language === 'es';
   const now = useNow(30_000);
 
-  const [period, setPeriod] = useState<TimeFilter>('monthly');
+  const [period, setPeriod] = useState<TimeFilter>('all');
   const [dimension, setDimension] = useState<KpiDimension>('priority');
 
   const inPeriod = useMemo(
@@ -73,6 +73,12 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectTab, onSelectReque
   );
   const summary = useMemo(() => summarizeKpis(inPeriod, now.getTime()), [inPeriod, now]);
   const rows = useMemo(() => kpiBreakdown(inPeriod, dimension), [inPeriod, dimension]);
+  // Status counts always cover every request, regardless of the selected period.
+  const statusCounts = useMemo(() => {
+    const out = Object.fromEntries(STATUSES.map((s) => [s, 0])) as Record<RequestStatus, number>;
+    for (const r of requests) out[r.status] += 1;
+    return out;
+  }, [requests]);
 
   // Urgent alerts look at all open requests, regardless of period.
   const urgentOpen = requests.filter((r) => r.priority === 'urgent' && r.status !== 'completada');
@@ -222,7 +228,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectTab, onSelectReque
           {STATUSES.map((s) => (
             <button
               key={s}
-              onClick={() => goToList({ status: s })}
+              onClick={() => goToList({ status: s, timeFilter: 'all' })}
               title={statusHelp(t, s)}
               className="group flex flex-col justify-start bg-surface hover:bg-wash p-4 sm:p-5 text-left cursor-pointer transition-colors min-w-0"
             >
@@ -231,7 +237,7 @@ export const Dashboard: React.FC<DashboardProps> = ({ onSelectTab, onSelectReque
                 <span className="kl-label truncate">{t[STATE_LABEL[s]] as string}</span>
               </div>
               <div className="mt-3 font-display text-[2.5rem] sm:text-5xl leading-none text-ink tabular-nums">
-                {loading ? '…' : summary.counts[s]}
+                {loading ? '…' : statusCounts[s]}
               </div>
               <div className="mt-3 text-xs text-muted flex items-start gap-1">
                 <span className="line-clamp-2">{statusHelp(t, s)}</span>

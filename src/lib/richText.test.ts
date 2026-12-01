@@ -31,6 +31,15 @@ describe('sanitizeRichText', () => {
   });
 });
 
+describe('editor output without tags', () => {
+  it('decodes entities instead of showing them literally', () => {
+    const value = 'Leak&nbsp;in bathroom&nbsp;';
+    expect(isRichText(value)).toBe(true);
+    expect(richTextToPlain(value)).toBe('Leak in bathroom');
+    expect(notesToHtml(value)).not.toContain('&amp;nbsp;');
+  });
+});
+
 describe('legacy plain text', () => {
   it('is detected and escaped with line breaks', () => {
     expect(isRichText('Leak in bathroom\nsecond line')).toBe(false);

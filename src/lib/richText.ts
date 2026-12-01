@@ -50,9 +50,16 @@ function installHooks() {
   });
 }
 
-/** True when the stored description is HTML produced by the editor (vs legacy plain text). */
+/** An HTML entity such as `&nbsp;` or `&#39;`. */
+const HTML_ENTITY = /&(nbsp|amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/i;
+
+/**
+ * True when the stored description is HTML produced by the editor (vs legacy plain text).
+ * A single unformatted line from the editor has no tags but can still carry entities
+ * (e.g. `Leak&nbsp;in bathroom`), so entities count as HTML too.
+ */
 export function isRichText(value: string): boolean {
-  return HTML_TAG.test(value);
+  return HTML_TAG.test(value) || HTML_ENTITY.test(value);
 }
 
 export function sanitizeRichText(html: string): string {

@@ -23,6 +23,8 @@ const COMPANY_EMAIL_RE = /^[^@]+@kachavalux[.]com$/;
 export const TRANSLATABLE_AUDIT_ACTIONS = ['note_added', 'status_changed'] as const;
 /** Same tag list the client sanitizer allows (src/lib/richText.ts); used to pick text/html. */
 const HTML_TAG = /<\/?(b|strong|i|em|u|s|strike|span|font|ol|ul|li|p|div|br|blockquote|a)\b[^>]*>/i;
+/** Editor output for a single unformatted line has no tags but can carry entities (`&nbsp;`). */
+const HTML_ENTITY = /&(nbsp|amp|lt|gt|quot|apos|#\d+|#x[0-9a-f]+);/i;
 
 export type CommentRef = { kind: 'audit'; id: string } | { kind: 'description' } | { kind: 'supervisorNotes' };
 
@@ -232,7 +234,8 @@ export async function translateComments(
       results.set(key, { key, status: 'same' });
       continue;
     }
-    const mimeType = ref.kind === 'description' && HTML_TAG.test(text) ? 'text/html' : 'text/plain';
+    const mimeType =
+      ref.kind === 'description' && (HTML_TAG.test(text) || HTML_ENTITY.test(text)) ? 'text/html' : 'text/plain';
     sources.push({ ref, key, text, hash: sha256(text), mimeType });
   }
 
