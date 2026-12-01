@@ -26,6 +26,9 @@ import { btnPrimary, PageHeader, Segmented } from './Kit';
 import { EditRequestDialog } from './EditRequestDialog';
 import type { FilterOptions, MaintenanceRequest, TimeFilter } from '../types';
 
+/** Accounts that see "Delete" inside the edit dialog (owner request, for removing test orders). */
+const DELETE_IN_EDITOR_EMAILS = new Set(['ricardo.f@kachavalux.com']);
+
 interface RequestListProps {
   onSelectRequest: (req: MaintenanceRequest) => void;
   onOpenNewRequest: () => void;
@@ -33,7 +36,7 @@ interface RequestListProps {
 }
 
 export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpenNewRequest, onNotify }) => {
-  const { language, role } = useAuth();
+  const { language, role, currentUser } = useAuth();
   const { requests, filteredRequests, residences, filterOptions, setFilterOptions, resetFilters, assignableSupervisors, loading, loadError, deleteRequest } =
     useRequests();
   const t = translations[language];
@@ -43,6 +46,9 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
   // edit = supervisors/admins on open requests, delete = admins only.
   const canDelete = role === 'admin';
   const canEdit = (req: MaintenanceRequest) => isSupervisor && req.status !== 'completada';
+  // Only these accounts also get "Delete" inside the edit (pencil) dialog, to clean up test orders.
+  // Deleting still requires the admin role in firestore.rules.
+  const canDeleteFromEditor = canDelete && DELETE_IN_EDITOR_EMAILS.has(currentUser?.email ?? '');
   const [editing, setEditing] = useState<MaintenanceRequest | null>(null);
   const [pendingDelete, setPendingDelete] = useState<MaintenanceRequest | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -301,17 +307,17 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line [&_th]:kl-label [&_th]:font-medium">
             <tr>
-              <th className="px-3 py-2.5">{t.ticketIdLabel}</th>
-              <th className="px-3 py-2.5">{t.filterVilla}</th>
-              <th className="px-3 py-2.5">{t.filterCategory}</th>
-              <th className="px-3 py-2.5">{t.filterPriority}</th>
-              <th className="px-3 py-2.5">{t.filterStatus}</th>
-              <th className="px-3 py-3 text-center">{es ? 'Fotos' : 'Photos'}</th>
-              <th className="px-3 py-2.5">{t.submittedByLabel}</th>
-              <th className="px-3 py-2.5">{t.assignedSupervisorLabel}</th>
-              <th className="px-3 py-2.5 text-right">{t.dateTimeColumn}</th>
+              <th className="px-2 py-2.5">{t.ticketIdLabel}</th>
+              <th className="px-2 py-2.5">{t.filterVilla}</th>
+              <th className="px-2 py-2.5">{t.filterCategory}</th>
+              <th className="px-2 py-2.5">{t.filterPriority}</th>
+              <th className="px-2 py-2.5">{t.filterStatus}</th>
+              <th className="px-2 py-3 text-center">{es ? 'Fotos' : 'Photos'}</th>
+              <th className="px-2 py-2.5">{t.submittedByLabel}</th>
+              <th className="px-2 py-2.5">{t.assignedSupervisorLabel}</th>
+              <th className="px-2 py-2.5 text-right">{t.dateTimeColumn}</th>
               {isSupervisor && (
-                <th className="w-20">
+                <th className="w-20 sticky right-0 bg-paper">
                   <span className="sr-only">{es ? 'Acciones' : 'Actions'}</span>
                 </th>
               )}
@@ -334,22 +340,22 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
                     onClick={() => onSelectRequest(req)}
                     className={`hover:bg-wash/60 cursor-pointer transition-colors group ${overdue(req) ? "bg-danger-wash/40" : ""}`}
                   >
-                    <td className="px-3 py-3 text-ink whitespace-nowrap tabular-nums group-hover:text-brand">
+                    <td className="px-2 py-3 text-ink whitespace-nowrap tabular-nums group-hover:text-brand">
                       <span className="flex items-center gap-1.5">
                         {ticketCell(req)}
                         <ExternalLink className="w-3 h-3 text-muted opacity-0 group-hover:opacity-100 transition-opacity" />
                       </span>
                     </td>
-                    <td className="px-3 py-3 text-brand whitespace-nowrap">
+                    <td className="px-2 py-3 text-brand min-w-[6rem]">
                       {locationLabel(t, req.location.code, req.location.name)}
                     </td>
-                    <td className="px-3 py-2.5 text-ink whitespace-nowrap">{requestCategoryLabel(t, req)}</td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-ink min-w-[6rem]">{requestCategoryLabel(t, req)}</td>
+                    <td className="px-2 py-2.5 whitespace-nowrap">
                       <span className={`px-1.5 py-0.5 rounded-sm text-[11px] font-medium uppercase tracking-wide ${PRIORITY_STYLE[req.priority]}`}>
                         {priorityBadge(t, req.priority)}
                       </span>
                     </td>
-                    <td className="px-3 py-2.5 whitespace-nowrap">
+                    <td className="px-2 py-2.5 whitespace-nowrap">
                       <div className="flex flex-col items-start gap-0.5">
                         <span className={`px-2 py-0.5 rounded-sm text-[11px] font-medium border ${STATUS_STYLE[req.status]}`} title={statusHelp(t, req.status)}>
                           {statusLabel(t, req.status)}
@@ -357,7 +363,7 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
                         {overdue(req) && overdueBadge}
                       </div>
                     </td>
-                    <td className="px-3 py-3 text-center whitespace-nowrap">
+                    <td className="px-2 py-3 text-center whitespace-nowrap">
                       {totalPhotos > 0 ? (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm bg-wash text-ink text-[11px] font-medium border border-line">
                           <Camera className="w-3 h-3 text-brand" />
@@ -368,18 +374,18 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
                         <span className="text-line-strong text-xs">—</span>
                       )}
                     </td>
-                    <td className="px-3 py-2.5 text-muted whitespace-nowrap">{req.submittedBy.name}</td>
-                    <td className="px-3 py-2.5 text-muted whitespace-nowrap">
+                    <td className="px-2 py-2.5 text-muted min-w-[6rem]">{req.submittedBy.name}</td>
+                    <td className="px-2 py-2.5 text-muted min-w-[6rem]">
                       {req.assignedTo?.name ?? <span className="italic text-muted">{t.notAssignedYet}</span>}
                     </td>
                     <td
-                      className="px-3 py-2.5 text-muted text-right whitespace-nowrap tabular-nums text-xs"
+                      className="px-2 py-2.5 text-muted text-right tabular-nums text-xs min-w-[4.5rem]"
                       title={formatCancunDateTime(req.createdAt, language)}
                     >
                       {formatCancunShort(req.createdAt, language)}
                     </td>
                     {isSupervisor && (
-                      <td className="w-20 pl-1 pr-2 py-1.5 text-right whitespace-nowrap">
+                      <td className="w-20 pl-1 pr-2 py-1.5 text-right whitespace-nowrap sticky right-0 bg-paper group-hover:bg-wash shadow-[-1px_0_0_var(--color-line)]">
                         <div className="inline-flex items-center gap-0.5 opacity-50 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                           {canEdit(req) && (
                             <button
@@ -522,6 +528,16 @@ export const RequestList: React.FC<RequestListProps> = ({ onSelectRequest, onOpe
             onNotify?.(msg);
           }}
           onCancel={() => setEditing(null)}
+          onDelete={
+            canDeleteFromEditor
+              ? () => {
+                  const req = editing;
+                  setEditing(null);
+                  setDeleteError(null);
+                  setPendingDelete(req);
+                }
+              : undefined
+          }
         />
       )}
 

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Pencil } from 'lucide-react';
+import { Loader2, Pencil, Trash2 } from 'lucide-react';
 import type { MaintenanceCategory, RequestPriority } from '../../shared/domain';
 import { useAuth } from '../context/AuthContext';
 import { useRequests } from '../context/RequestContext';
@@ -11,13 +11,15 @@ interface EditRequestDialogProps {
   request: MaintenanceRequest;
   onSaved: (message: string) => void;
   onCancel: () => void;
+  /** When given, the dialog shows a "Delete work order" button (opens the delete confirmation). */
+  onDelete?: () => void;
 }
 
 /**
  * Supervisor/admin editor for location, category, priority and assigned supervisor of an
  * open request. Permissions are enforced by firestore.rules (isDetailsEdit).
  */
-export const EditRequestDialog: React.FC<EditRequestDialogProps> = ({ request, onSaved, onCancel }) => {
+export const EditRequestDialog: React.FC<EditRequestDialogProps> = ({ request, onSaved, onCancel, onDelete }) => {
   const { language } = useAuth();
   const { residences, assignableSupervisors, editDetails, isSubmitting } = useRequests();
   const t = translations[language];
@@ -169,7 +171,18 @@ export const EditRequestDialog: React.FC<EditRequestDialogProps> = ({ request, o
 
         {error && <p className="text-sm text-danger">{error}</p>}
 
-        <div className="pt-1 flex justify-end gap-2">
+        <div className="pt-1 flex flex-wrap justify-end gap-2">
+          {onDelete && (
+            <button
+              type="button"
+              onClick={onDelete}
+              disabled={isSubmitting}
+              className="w-full sm:w-auto sm:mr-auto min-h-11 px-4 text-sm rounded-sm border border-danger-line text-danger hover:bg-danger-wash disabled:opacity-50 cursor-pointer inline-flex items-center justify-center gap-1.5"
+            >
+              <Trash2 className="w-4 h-4" strokeWidth={1.5} />
+              {t.deleteRequest}
+            </button>
+          )}
           <button
             type="button"
             onClick={onCancel}

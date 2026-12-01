@@ -85,7 +85,7 @@ const MainLayout: React.FC = () => {
             scroll container; otherwise they extend the document and add phantom page scroll. */}
         <main className="relative flex-1 min-w-0 overflow-y-auto overflow-x-hidden overscroll-contain">
           {/* Content column. Side padding respects the notch in landscape; bottom clears the home indicator. */}
-          <div className="mx-auto w-full max-w-[1280px] pt-6 sm:pt-10 pb-[calc(4rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 lg:px-12">
+          <div className={`mx-auto w-full ${currentTab === 'requests' ? 'max-w-[1680px]' : 'max-w-[1280px]'} pt-6 sm:pt-10 pb-[calc(4rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:px-8 ${currentTab === 'requests' ? 'lg:px-8' : 'lg:px-12'}`}>
           {currentTab === 'dashboard' && (
             <Dashboard
               onSelectTab={(tab) => setCurrentTab(tab)}
